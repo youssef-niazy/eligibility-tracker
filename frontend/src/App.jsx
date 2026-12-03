@@ -5,28 +5,56 @@ const VERDICT_CLASS = { "Eligible": "eligible", "Not eligible": "not-eligible", 
 
 // One helper for every call to the backend
 async function api(path, options = {}) {
-  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
+  let code = "";
+  try { code = localStorage.getItem("accessCode") || ""; } catch {}
+  const res = await fetch(path, {
+    ...options,
+    headers: { "Content-Type": "application/json", "X-Access-Code": code },
+  });
   const data = await res.json();
+  if (res.status === 401) window.dispatchEvent(new Event("needcode"));
   if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong.");
   return data;
 }
 
 export default function App() {
   const [postings, setPostings] = useState([]);
+  const [needCode, setNeedCode] = useState(false);
 
   function loadPostings() {
-    api("/api/postings").then(setPostings).catch(() => {});
+    api("/api/postings").then((data) => { setPostings(data); setNeedCode(false); }).catch(() => {});
   }
 
-  useEffect(() => { loadPostings(); }, []);   // load the tracker once when the page opens
+  useEffect(() => {
+    const onNeedCode = () => setNeedCode(true);
+    window.addEventListener("needcode", onNeedCode);
+    loadPostings();
+    return () => window.removeEventListener("needcode", onNeedCode);
+  }, []);
 
   return (
     <main>
       <h1>Internship Eligibility Tracker</h1>
       <p className="sub">Paste a full internship posting to check whether you can apply.</p>
+      {needCode && <AccessGate onDone={loadPostings} />}
       <Checker onSaved={loadPostings} />
       <Tracker postings={postings} onChange={loadPostings} />
     </main>
+  );
+}
+
+function AccessGate({ onDone }) {
+  const [value, setValue] = useState("");
+  function save() {
+    try { localStorage.setItem("accessCode", value.trim()); } catch {}
+    onDone();
+  }
+  return (
+    <div className="card">
+      <h3>This demo needs an access code</h3>
+      <input value={value} onChange={(e) => setValue(e.target.value)} placeholder="Access code" />
+      <button onClick={save}>Continue</button>
+    </div>
   );
 }
 
