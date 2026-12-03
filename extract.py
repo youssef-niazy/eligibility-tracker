@@ -13,7 +13,7 @@ class Posting(BaseModel):
     company: str
     role: str
     location: str
-    degree_levels: list[Literal["BS", "MS", "PhD"]] = Field(
+    degree_levels: list[Literal["BA", "BS", "MS", "PhD"]] = Field(
         description="Degree levels the posting accepts. Empty list if not stated.")
     earliest_grad: Optional[str] = Field(
         description="Earliest allowed graduation date as YYYY-MM, or null if not stated.")
@@ -49,7 +49,10 @@ Graduation dates:
   means earliest 2027-12 and latest 2028-08.
 - Convert seasons to months: spring = 05, summer = 08, fall/winter = 12.
 - "Graduating in 2028 or later" means earliest 2028-01 and latest null.
-
+Degree levels:
+- "B.A." means BA and "B.S." means BS. "Bachelor's" with no type means both BA and BS.
+- "Master's" means MS. "PhD" or "doctoral" means PhD.
+- List every level the posting accepts.
 <posting>
 {posting}
 </posting>"""
