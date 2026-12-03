@@ -21,6 +21,10 @@ class Posting(BaseModel):
         description="Latest allowed graduation date as YYYY-MM, or null if not stated.")
     year_requirement: Optional[str] = Field(
         description="Any year-in-school rule as written, e.g. 'penultimate year', or null.")
+    field_of_study: Optional[str] = Field(
+        description="Required major or type of degree as written, e.g. 'quantitative degree', or null.")
+    required_skills: list[str] = Field(
+        description="Skills listed as minimum requirements. Empty list if none.")
     requires_us_citizenship: bool = Field(
         description="True only if the posting says U.S. citizenship is required.")
     requires_clearance: bool = Field(
@@ -32,6 +36,13 @@ class Posting(BaseModel):
 PROMPT = """Extract the hiring requirements from this internship posting.
 Use only what the posting states. If something is not stated, use null,
 false or an empty list. Never guess.
+
+Graduation dates:
+- If the posting gives several graduation terms or a range, earliest_grad is
+  the first and latest_grad is the last. "December 2027 or spring/summer 2028"
+  means earliest 2027-12 and latest 2028-08.
+- Convert seasons to months: spring = 05, summer = 08, fall/winter = 12.
+- "Graduating in 2028 or later" means earliest 2028-01 and latest null.
 
 <posting>
 {posting}
@@ -45,6 +56,7 @@ def extract(posting_text: str) -> Posting:
         messages=[{"role": "user", "content": PROMPT.format(posting=posting_text)}],
         output_format=Posting,
     )
+    print(f"Model: {response.model} | Tokens in: {response.usage.input_tokens}, out: {response.usage.output_tokens}", file=sys.stderr)
     return response.parsed_output
 
 
