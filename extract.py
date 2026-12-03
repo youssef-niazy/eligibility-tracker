@@ -1,6 +1,8 @@
 import sys
+import json
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from typing import Literal, Optional
-
 from anthropic import Anthropic
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
@@ -71,6 +73,40 @@ def extract(posting_text: str) -> Posting:
     )
     print(f"Model: {response.model} | Tokens in: {response.usage.input_tokens}, out: {response.usage.output_tokens}", file=sys.stderr)
     return response.parsed_output
+
+# Fields the eligibility rules depend on. These get voted on.
+DECISION_FIELDS = [
+    "degree_levels", "earliest_grad", "latest_grad", "min_gpa",
+    "requires_us_citizenship", "requires_clearance",
+    "no_sponsorship", "must_return_to_school",
+]
+
+
+def _key(value):
+    """Turn a field value into a comparable string (lists in a fixed order)."""
+    if isinstance(value, list):
+        value = sorted(value)
+    return json.dumps(value)
+
+
+def extract_voted(posting_text: str, runs: int = 3) -> tuple[Posting, list[str]]:
+    """Extract several times in parallel and keep the majority answer per field.
+    Returns the merged posting and the fields the runs disagreed on."""
+    with ThreadPoolExecutor(max_workers=runs) as pool:
+        results = list(pool.map(extract, [posting_text] * runs))
+
+    dumps = [r.model_dump() for r in results]
+    merged = dict(dumps[0])          # text fields come from the first run
+    uncertain = []
+
+    for field in DECISION_FIELDS:
+        votes = Counter(_key(d[field]) for d in dumps)
+        winner, count = votes.most_common(1)[0]
+        merged[field] = json.loads(winner)
+        if count < runs:             # not unanimous
+            uncertain.append(field)
+
+    return Posting(**merged), uncertain
 
 
 if __name__ == "__main__":

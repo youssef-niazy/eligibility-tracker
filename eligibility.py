@@ -19,7 +19,7 @@ class Result:
     warnings: list[str]       # things a human should double-check
 
 
-def check(p: Posting) -> Result:
+def check(p: Posting, uncertain: list[str] = []) -> Result:
     blockers, warnings = [], []
 
     # Degree level
@@ -57,6 +57,9 @@ def check(p: Posting) -> Result:
         else:
             warnings.append(f"Major requirement: {p.field_of_study} (yours: {MY_MAJOR})")
             
+    for field in uncertain:
+        warnings.append(f"Unsure: the AI gave different answers for '{field}'")
+
     if blockers:
         verdict = "Not eligible"
     elif warnings:

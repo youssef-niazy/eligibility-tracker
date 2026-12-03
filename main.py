@@ -1,12 +1,12 @@
 import sys
 
 from eligibility import check
-from extract import extract
+from extract import extract_voted
 
 with open(sys.argv[1], encoding="utf-8") as f:
-    posting = extract(f.read())
+    posting, uncertain = extract_voted(f.read())
 
-result = check(posting)
+result = check(posting, uncertain)
 print(f"\n{posting.company}: {posting.role}")
 print(f"Verdict: {result.verdict}")
 for b in result.blockers:
