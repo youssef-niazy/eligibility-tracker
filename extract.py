@@ -1,0 +1,53 @@
+import sys
+from typing import Literal, Optional
+
+from anthropic import Anthropic
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field
+
+load_dotenv()  # loads ANTHROPIC_API_KEY from .env
+client = Anthropic()
+
+
+class Posting(BaseModel):
+    company: str
+    role: str
+    location: str
+    degree_levels: list[Literal["BS", "MS", "PhD"]] = Field(
+        description="Degree levels the posting accepts. Empty list if not stated.")
+    earliest_grad: Optional[str] = Field(
+        description="Earliest allowed graduation date as YYYY-MM, or null if not stated.")
+    latest_grad: Optional[str] = Field(
+        description="Latest allowed graduation date as YYYY-MM, or null if not stated.")
+    year_requirement: Optional[str] = Field(
+        description="Any year-in-school rule as written, e.g. 'penultimate year', or null.")
+    requires_us_citizenship: bool = Field(
+        description="True only if the posting says U.S. citizenship is required.")
+    requires_clearance: bool = Field(
+        description="True only if a security clearance is required.")
+    deadline: Optional[str] = Field(description="Application deadline as YYYY-MM-DD, or null.")
+    pay: Optional[str] = Field(description="Pay as written, or null.")
+
+
+PROMPT = """Extract the hiring requirements from this internship posting.
+Use only what the posting states. If something is not stated, use null,
+false or an empty list. Never guess.
+
+<posting>
+{posting}
+</posting>"""
+
+
+def extract(posting_text: str) -> Posting:
+    response = client.messages.parse(
+        model="claude-haiku-5-5",
+        max_tokens=4096,
+        messages=[{"role": "user", "content": PROMPT.format(posting=posting_text)}],
+        output_format=Posting,
+    )
+    return response.parsed_output
+
+
+if __name__ == "__main__":
+    with open(sys.argv[1], encoding="utf-8") as f:
+        print(extract(f.read()).model_dump_json(indent=2))
