@@ -23,6 +23,12 @@ class Posting(BaseModel):
         description="Any year-in-school rule as written, e.g. 'penultimate year', or null.")
     field_of_study: Optional[str] = Field(
         description="Required major or type of degree as written, e.g. 'quantitative degree', or null.")
+    min_gpa: Optional[float] = Field(
+        description="Minimum GPA required, e.g. 3.0, or null if not stated.")
+    no_sponsorship: bool = Field(
+        description="True only if the posting says candidates must not require visa sponsorship.")
+    must_return_to_school: bool = Field(
+        description="True only if candidates must be returning to school after the internship.")
     required_skills: list[str] = Field(
         description="Skills listed as minimum requirements. Empty list if none.")
     requires_us_citizenship: bool = Field(
