@@ -26,7 +26,10 @@ class Posting(BaseModel):
     min_gpa: Optional[float] = Field(
         description="Minimum GPA required, e.g. 3.0, or null if not stated.")
     no_sponsorship: bool = Field(
-        description="True only if the posting says candidates must not require visa sponsorship.")
+        description=("True if candidates must be able to work without visa sponsorship. "
+                     "This includes wording like 'will not sponsor', 'no sponsorship', "
+                     "'must be authorized to work without sponsorship now or in the future', "
+                     "or 'ability to work in the United States without sponsorship'."))
     must_return_to_school: bool = Field(
         description="True only if candidates must be returning to school after the internship.")
     required_skills: list[str] = Field(
@@ -50,7 +53,8 @@ Graduation dates:
 - Convert seasons to months: spring = 05, summer = 08, fall/winter = 12.
 - "Graduating in 2028 or later" means earliest 2028-01 and latest null.
 Degree levels:
-- "B.A." means BA and "B.S." means BS. "Bachelor's" with no type means both BA and BS.
+- "B.A." means BA and "B.S." means BS. "Bachelor's" or "undergraduate"
+  with no type means both BA and BS.
 - "Master's" means MS. "PhD" or "doctoral" means PhD.
 - List every level the posting accepts.
 <posting>
